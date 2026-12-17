@@ -54,3 +54,18 @@ Sample output:
 ## Disclaimer
 
 Educational and informational use only. Not investment advice.
+
+## Citation
+
+```bibtex
+@software{dividend-calculator,
+  title = {Dividend Calculator},
+  author = {vunokfertoas},
+  year = {2026},
+  url = {https://github.com/vunokfertoas/dividend-calculator}
+}
+```
+
+Architecture: `core.py` (pure stdlib) → `__main__.py` (CLI) → `data/` (bundled CSV) → `docs/` (GitHub Pages landing).
+
+Code: https://github.com/vunokfertoas/dividend-calculator

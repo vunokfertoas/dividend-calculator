@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vunokfertoas.github.io/dividend-calculator/sitemap.xml

@@ -1,3 +1,11 @@
+<p align="center">
+  <a href="https://vunokfertoas.github.io/dividend-calculator/">
+    <img src="docs/assets/banner.svg" alt="Dividend Calculator" width="840">
+  </a>
+</p>
+
+<a href="https://vunokfertoas.github.io/dividend-calculator/">⬆️ Open the Dividend Calculator website</a>
+
 # Dividend Calculator — DRIP, Yield-on-Cost & Tax Estimates
 
 > A small **dividend calculator** that projects dividend income with optional DRIP compounding, dividend growth and withholding tax.

@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dividend Calculator — DRIP, Yield-on-Cost &amp; Tax Estimates</title>
+  <meta name="description" content="Open-source dividend calculator CLI in pure Python: project DRIP share compounding, annual dividend growth, yield-on-cost, and withholding tax." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+:root { --bg: #070b12; --bg-elevated: #0d1420; --bg-card: rgba(15, 23, 36, 0.78); --border: rgba(148, 163, 184, 0.14); --border-strong: rgba(45, 212, 191, 0.34); --text: #f1f5f9; --text-muted: #94a3b8; --text-dim: #64748b; --accent: #2dd4bf; --accent-2: #10b981; --accent-glow: rgba(45, 212, 191, 0.16); --radius: 14px; --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background-color: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(ellipse 80% 50% at 50% -15%, rgba(45, 212, 191, 0.14), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 15%, rgba(16, 185, 129, 0.09), transparent 65%), linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(14px); background: rgba(7, 11, 18, 0.8); border-bottom: 1px solid var(--border); }
+.nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.98rem; letter-spacing: -0.02em; white-space: nowrap; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(45, 212, 191, 0.22), rgba(16, 185, 129, 0.22)); border: 1px solid var(--border-strong); color: var(--accent); font-family: var(--mono); font-size: 0.78rem; font-weight: 700; }
+.nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; color: var(--text-muted); }
+.nav-links a:hover { color: var(--text); }
+.nav-social { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--text-muted); transition: color 0.18s ease, background 0.18s ease; }
+.nav-social:hover { color: var(--accent); background: rgba(45, 212, 191, 0.08); }
+.nav-cta { padding: 8px 14px; border-radius: 9px; background: rgba(45, 212, 191, 0.12); border: 1px solid var(--border-strong); color: var(--accent) !important; font-weight: 600; font-size: 0.85rem; white-space: nowrap; transition: background 0.18s ease, transform 0.18s ease; }
+.nav-cta:hover { background: rgba(45, 212, 191, 0.22); transform: translateY(-1px); }
+.hero { padding: 76px 0 48px; text-align: center; }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.28); color: #6ee7b7; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 22px; }
+.badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+h1 { font-size: clamp(2.4rem, 6vw, 4.1rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; margin-bottom: 18px; background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero-sub { max-width: 670px; margin: 0 auto 30px; font-size: 1.1rem; color: var(--text-muted); }
+.hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 42px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.94rem; border: 1px solid var(--border); transition: all 0.18s ease; cursor: pointer; font-family: inherit; }
+.btn-primary { background: linear-gradient(135deg, #2dd4bf, #10b981); color: #031512; border-color: transparent; box-shadow: 0 10px 30px rgba(45, 212, 191, 0.22); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(45, 212, 191, 0.32); }
+.btn-secondary { background: var(--bg-elevated); color: var(--text); }
+.btn-secondary:hover { border-color: rgba(148, 163, 184, 0.35); background: #131d2e; }
+.terminal { max-width: 820px; margin: 0 auto; text-align: left; background: #0a101b; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(45, 212, 191, 0.06); overflow: hidden; }
+.terminal-bar { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; background: rgba(15, 23, 36, 0.9); border-bottom: 1px solid var(--border); }
+.dots { display: flex; gap: 7px; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; }
+.dots span:nth-child(1) { background: #ef4444; opacity: 0.85; }
+.dots span:nth-child(2) { background: #f59e0b; opacity: 0.85; }
+.dots span:nth-child(3) { background: #10b981; opacity: 0.85; }
+.terminal-title { font-family: var(--mono); font-size: 0.76rem; color: var(--text-dim); }
+.copy-btn { font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s ease; }
+.copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.terminal pre { padding: 18px 22px; font-family: var(--mono); font-size: 0.84rem; line-height: 1.7; overflow-x: auto; color: #e2e8f0; }
+.prompt { color: var(--accent-2); user-select: none; }
+.cmd-comment { color: #64748b; }
+.cmd-flag { color: var(--accent); }
+.cmd-out { color: #99f6e4; }
+section { padding: 52px 0; }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+.kicker { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 6px; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.025em; }
+.section-desc { color: var(--text-muted); max-width: 520px; font-size: 0.96rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; backdrop-filter: blur(8px); transition: border-color 0.2s ease, transform 0.2s ease; }
+.card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.card-static:hover { transform: none; }
+.model-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.model-title { font-weight: 600; font-size: 1.02rem; }
+.model-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--accent); background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.25); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.model-formula { font-family: var(--mono); font-size: 0.8rem; color: #a7f3d0; background: rgba(7, 11, 18, 0.65); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; overflow-x: auto; white-space: nowrap; }
+.model-desc { font-size: 0.88rem; color: var(--text-muted); }
+.meta-strip { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mini-card { background: rgba(13, 20, 32, 0.68); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+.mini-icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.24); color: var(--accent); font-family: var(--mono); font-size: 0.8rem; font-weight: 700; flex-shrink: 0; }
+.mini-card strong { display: block; font-size: 0.92rem; font-weight: 600; }
+.mini-card span { font-size: 0.82rem; color: var(--text-muted); }
+/* Interactive Demo */ .demo-shell { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42); }
+.demo-topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; background: rgba(15, 23, 36, 0.9); border-bottom: 1px solid var(--border); }
+.preset-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset-btn { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--text-muted); background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; cursor: pointer; transition: all 0.16s ease; }
+.preset-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.preset-btn.active { color: #031512; background: var(--accent); border-color: var(--accent); }
+.drip-toggle { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: rgba(45, 212, 191, 0.12); color: var(--accent); cursor: pointer; transition: all 0.16s ease; }
+.drip-toggle[aria-pressed="false"] { border-color: var(--border); background: rgba(148, 163, 184, 0.08); color: var(--text-muted); }
+.demo-body { padding: 22px; }
+.controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.field { background: rgba(7, 11, 18, 0.55); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.field label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+.field-val { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); font-weight: 600; }
+.field input[type="number"] { width: 100%; background: rgba(15, 23, 36, 0.9); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--text); font-family: var(--mono); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.field input[type="number"]:focus { outline: none; border-color: var(--accent); }
+.field input[type="range"] { width: 100%; accent-color: var(--accent); margin-top: 6px; cursor: pointer; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.kpi-card { background: rgba(7, 11, 18, 0.65); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.kpi-label { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 6px; }
+.kpi-value { font-family: var(--mono); font-size: 1.48rem; font-weight: 700; color: var(--text); line-height: 1.2; }
+.kpi-value.accent { color: var(--accent); }
+.kpi-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 5px; }
+.chart-panel { background: rgba(7, 11, 18, 0.6); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+.chart-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.chart-title { font-size: 0.9rem; font-weight: 600; }
+.chart-legend { display: flex; gap: 16px; font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; }
+.swatch-drip { background: var(--accent); }
+.swatch-nodrip { background: rgba(148, 163, 184, 0.45); border: 1px solid rgba(148, 163, 184, 0.7); }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.schedule-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: rgba(7, 11, 18, 0.55); margin-bottom: 18px; }
+.schedule-scroll { max-height: 280px; overflow-y: auto; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 11px 16px; border-bottom: 1px solid var(--border); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th { position: sticky; top: 0; z-index: 2; font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 600; background: #0b121e; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: rgba(45, 212, 191, 0.05); }
+.cli-readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 10px; background: #060a11; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.8rem; color: #cbd5e1; overflow-x: auto; }
+.cli-readout code { white-space: nowrap; color: #99f6e4; }
+/* FAQ */ .faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+details { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color 0.2s ease; }
+details[open] { border-color: var(--border-strong); }
+summary { list-style: none; cursor: pointer; font-weight: 600; font-size: 0.98rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; font-family: var(--mono); color: var(--accent); font-size: 1.1rem; flex-shrink: 0; }
+details[open] summary::after { content: '\2212'; }
+details p { margin-top: 12px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.62; }
+details code { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); background: rgba(45, 212, 191, 0.08); padding: 2px 6px; border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+*, *::before, *::after { transition: none !important; animation: none !important; }
+ }
+footer { border-top: 1px solid var(--border); padding: 32px 0 46px; margin-top: 18px; }
+.footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 0.88rem; color: var(--text-dim); }
+.footer-links { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.footer-links a:hover { color: var(--accent); }
+.disclaimer { color: var(--text-muted); font-weight: 500; }
+@media (max-width: 900px) {
+  .grid-3, .meta-strip, .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.faq-grid { grid-template-columns: 1fr; }
+ }
+@media (max-width: 600px) {
+  .nav-links a:not(.nav-cta):not(.nav-social) { display: none; }
+.grid-3, .meta-strip, .controls-grid, .kpi-grid { grid-template-columns: 1fr; }
+.container { padding: 0 16px; }
+.demo-body { padding: 16px; }
+th, td { padding: 10px 12px; }
+ }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-mark">DC</span>
+        <span>dividend-calculator</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#model">Model</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#demo">Live Demo</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://t.me/yyexe" target="_blank" rel="noopener noreferrer" aria-label="Telegram @yyexe" title="Telegram @yyexe" class="nav-social"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M21.944 4.112a1.25 1.25 0 0 0-1.355-.202L2.768 11.177a1.15 1.15 0 0 0 .084 2.164l4.53 1.483 1.755 5.458a1.05 1.05 0 0 0 1.737.417l2.548-2.487 4.745 3.495a1.22 1.22 0 0 0 1.918-.723l2.927-15.49a1.25 1.25 0 0 0-.068-1.382ZM18.43 7.64l-8.442 7.56a.55.55 0 0 0-.176.33l-.34 2.707-.948-2.95 9.906-7.647Z"/></svg></a>
+        <a href="#discord" class="nav-social" title="Discord: yyexee (click to copy)" aria-label="Discord: yyexee" onclick="navigator.clipboard&&navigator.clipboard.writeText('yyexee');return false;"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.33c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>
+        <a href="https://github.com/dividend-calculator" class="nav-cta" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="badge">
+          <span class="badge-dot"></span>
+          Open-Source Python CLI · DRIP Compounding · Zero Dependencies
+        </div>
+        <h1>Dividend Calculator</h1>
+        <p class="hero-sub">
+          Deterministic Python engine for projecting dividend income, DRIP share accumulation, annual payout growth, yield-on-cost, and withholding tax — right from your terminal or browser.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" class="btn btn-primary">Launch Interactive Projector</a>
+          <a href="#quickstart" class="btn btn-secondary">CLI Quick Start</a>
+        </div>
+
+        <div class="terminal" id="quickstart">
+          <div class="terminal-bar">
+            <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="terminal-title">bash — dividend-calculator</span>
+            <button type="button" class="copy-btn" id="copyCmdBtn">Copy</button>
+          </div>
+          <pre><span class="cmd-comment"># Clone and run a 10-year DRIP projection (DRIP is enabled by default)</span>
+<span class="prompt">$ </span>git clone https://github.com/dividend-calculator.git
+<span class="prompt">$ </span>cd dividend-calculator
+<span class="prompt">$ </span>python -m dividend_calculator calc <span class="cmd-flag">--price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200</span>
+<span class="cmd-out">{"shares_end": 291.02, "income_total": 10577.73, "yield_on_cost": 2.6}</span>
+
+<span class="cmd-comment"># Compare against cash-only payout with 15% withholding tax</span>
+<span class="prompt">$ </span>python -m dividend_calculator calc <span class="cmd-flag">--price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200 --no-drip --tax 0.15</span>
+<span class="cmd-out">{"shares_end": 200.0, "income_total": 7483.85, "yield_on_cost": 2.6}</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Deterministic Projection Engine</div>
+            <h2>How the Python Model Works</h2>
+          </div>
+          <p class="section-desc">
+            Every annual step in <code>core.py</code> evaluates payout growth, withholding tax, fractional share reinvestment, and linked share price drift.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">DRIP Share Compounding</span>
+              <span class="model-tag">Default ON</span>
+            </div>
+            <div class="model-formula">shares += pay / price</div>
+            <p class="model-desc">
+              Net after-tax dividends automatically purchase fractional shares at each year's price, compounding the share base unless <code>--no-drip</code> is passed.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">Dividend Growth Trajectory</span>
+              <span class="model-tag">--growth</span>
+            </div>
+            <div class="model-formula">div = dividend * (1 + g)^(y - 1)</div>
+            <p class="model-desc">
+              Per-share payouts compound annually at rate <code>g</code> while share price tracks at <code>1 + 0.6 * g</code> per year to keep reinvestment yields realistic.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">Withholding Tax Modeling</span>
+              <span class="model-tag">--tax</span>
+            </div>
+            <div class="model-formula">pay = shares * div * (1 - tax)</div>
+            <p class="model-desc">
+              Applies domestic or cross-border dividend withholding (0.0 to 1.0) before cash accumulation and DRIP share purchases so net compounding stays exact.
+            </p>
+          </article>
+        </div>
+
+        <div class="meta-strip">
+          <div class="mini-card">
+            <div class="mini-icon">0</div>
+            <div>
+              <strong>Dependency-Free Python</strong>
+              <span>Runs on pure Python 3 standard library with zero external packages or API keys.</span>
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-icon">{}</div>
+            <div>
+              <strong>JSON Output Ready</strong>
+              <span>Emits structured JSON to stdout for piping into scripts, notebooks, or CI jobs.</span>
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-icon">vs</div>
+            <div>
+              <strong>Instant --no-drip Comparison</strong>
+              <span>Flip one flag or toggle to quantify exact compounding lift over cash payouts.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Interactive Simulator</div>
+            <h2>DRIP Compounding &amp; Schedule Projector</h2>
+          </div>
+          <p class="section-desc">
+            Runs the exact <code>project()</code> loop from <code>dividend_calculator/core.py</code> live in your browser, including DRIP vs. No-DRIP comparison.
+          </p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-topbar">
+            <div class="preset-group" role="group" aria-label="Projection presets">
+              <button type="button" class="preset-btn" data-preset="etf">Dividend ETF (SCHD-like)</button>
+              <button type="button" class="preset-btn active" data-preset="bluechip">Income Blue-Chip</button>
+              <button type="button" class="preset-btn" data-preset="tax">Cross-Border 15% Tax</button>
+            </div>
+            <button type="button" class="drip-toggle" id="dripToggle" aria-pressed="true">
+              <span class="badge-dot" id="dripDot"></span>
+              <span id="dripLabel">DRIP: ON</span>
+            </button>
+          </div>
+
+          <div class="demo-body">
+            <div class="controls-grid">
+              <div class="field">
+                <div class="field-head">
+                  <label for="inPrice">Share Price ($)</label>
+                  <span class="field-val num" id="lblPrice">$100.00</span>
+                </div>
+                <input type="number" id="inPrice" min="1" max="10000" step="0.5" value="100" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="inDiv">Annual Dividend / Share ($)</label>
+                  <span class="field-val num" id="lblDiv">$3.50</span>
+                </div>
+                <input type="number" id="inDiv" min="0" max="1000" step="0.1" value="3.5" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="inGrowth">Dividend Growth (%)</label>
+                  <span class="field-val num" id="lblGrowth">5.0%</span>
+                </div>
+                <input type="number" id="inGrowth" min="0" max="30" step="0.5" value="5" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="inYears">Horizon (Years)</label>
+                  <span class="field-val num" id="lblYears">10 yrs</span>
+                </div>
+                <input type="range" id="inYears" min="1" max="30" step="1" value="10" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="inShares">Starting Shares</label>
+                  <span class="field-val num" id="lblShares">200</span>
+                </div>
+                <input type="number" id="inShares" min="1" max="100000" step="10" value="200" />
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="inTax">Withholding Tax (%)</label>
+                  <span class="field-val num" id="lblTax">0.0%</span>
+                </div>
+                <input type="number" id="inTax" min="0" max="50" step="1" value="0" />
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Ending Shares</div>
+                <div class="kpi-value accent num" id="kpiShares">291.02</div>
+                <div class="kpi-sub num" id="kpiSharesSub">+91.02 shares via DRIP</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Cumulative Net Income</div>
+                <div class="kpi-value num" id="kpiIncome">$10,577.73</div>
+                <div class="kpi-sub num" id="kpiIncomeSub">+$623.90 DRIP lift</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Final-Year Net Payout</div>
+                <div class="kpi-value num" id="kpiFinalPay">$1,546.84</div>
+                <div class="kpi-sub num" id="kpiFinalSub">Year 10 annual cash flow</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Effective Yield on Cost</div>
+                <div class="kpi-value accent num" id="kpiYoc">7.73%</div>
+                <div class="kpi-sub num" id="kpiYocSub">CLI yield_on_cost: 2.60%</div>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-head">
+                <span class="chart-title">Year-by-Year Net Annual Dividend (DRIP vs. No-DRIP)</span>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="swatch swatch-drip"></span>DRIP Reinvested</span>
+                  <span class="legend-item"><span class="swatch swatch-nodrip"></span>No-DRIP Cash</span>
+                </div>
+              </div>
+              <div class="svg-wrap">
+                <svg id="divChart" viewBox="0 0 760 230" role="img" aria-label="Annual dividend payout bar chart comparing DRIP and No-DRIP"></svg>
+              </div>
+            </div>
+
+            <div class="schedule-wrap">
+              <div class="schedule-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Year</th>
+                      <th>Div / Share</th>
+                      <th>Est. Price</th>
+                      <th>Ending Shares</th>
+                      <th>Net Payout</th>
+                      <th>Cum. Income</th>
+                      <th>Effective YoC</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scheduleBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="cli-readout">
+              <code id="liveCliCmd">python -m dividend_calculator calc --price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200</code>
+              <button type="button" class="copy-btn" id="copyLiveBtn">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Documentation</div>
+            <h2 id="faq-heading">Frequently Asked Questions</h2>
+          </div>
+        </div>
+
+        <div class="faq-grid">
+          <details open>
+            <summary>How does DRIP share compounding work in dividend-calculator?</summary>
+            <p>
+              DRIP is enabled by default. On each annual step, net after-tax dividend cash is divided by that year's share price and added directly to your share balance (<code>shares += pay / price</code>). Pass <code>--no-drip</code> to keep share count constant and compare pure cash distributions.
+            </p>
+          </details>
+
+          <details open>
+            <summary>What is the difference between Effective YoC and CLI yield_on_cost?</summary>
+            <p>
+              Effective Yield on Cost divides your final-year net payout by your initial cost basis (<code>shares_0 * price_0</code>), reflecting dividend growth and reinvested shares. The CLI JSON field <code>yield_on_cost</code> computes <code>dividend / ending_price * 100</code> as implemented in <code>core.py</code>.
+            </p>
+          </details>
+
+          <details>
+            <summary>How is withholding tax applied to payouts?</summary>
+            <p>
+              Pass a decimal rate between <code>0</code> and <code>1</code> using <code>--tax</code> (for example, <code>--tax 0.15</code> for 15% treaty withholding). Tax is deducted before income summation and before DRIP share purchases.
+            </p>
+          </details>
+
+          <details>
+            <summary>Does this CLI require external packages or market APIs?</summary>
+            <p>
+              No. <code>dividend-calculator</code> uses only Python's standard library (<code>argparse</code> and <code>json</code>). Clone the repository and execute <code>python -m dividend_calculator calc ...</code> completely offline.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-links">
+        <span>dividend-calculator · Open-Source Python CLI</span>
+        <a href="https://github.com/dividend-calculator" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <span class="disclaimer">Educational use only. Not investment advice.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        etf:      { price: 80,  dividend: 2.8, growth: 7, years: 15, shares: 250, tax: 0,  drip: true },
+        bluechip: { price: 100, dividend: 3.5, growth: 5, years: 10, shares: 200, tax: 0,  drip: true },
+        tax:      { price: 100, dividend: 3.5, growth: 5, years: 10, shares: 200, tax: 15, drip: true }
+      };
+
+      const el = {
+        price: document.getElementById('inPrice'),
+        div: document.getElementById('inDiv'),
+        growth: document.getElementById('inGrowth'),
+        years: document.getElementById('inYears'),
+        shares: document.getElementById('inShares'),
+        tax: document.getElementById('inTax'),
+        lblPrice: document.getElementById('lblPrice'),
+        lblDiv: document.getElementById('lblDiv'),
+        lblGrowth: document.getElementById('lblGrowth'),
+        lblYears: document.getElementById('lblYears'),
+        lblShares: document.getElementById('lblShares'),
+        lblTax: document.getElementById('lblTax'),
+        dripToggle: document.getElementById('dripToggle'),
+        dripLabel: document.getElementById('dripLabel'),
+        dripDot: document.getElementById('dripDot'),
+        kpiShares: document.getElementById('kpiShares'),
+        kpiSharesSub: document.getElementById('kpiSharesSub'),
+        kpiIncome: document.getElementById('kpiIncome'),
+        kpiIncomeSub: document.getElementById('kpiIncomeSub'),
+        kpiFinalPay: document.getElementById('kpiFinalPay'),
+        kpiFinalSub: document.getElementById('kpiFinalSub'),
+        kpiYoc: document.getElementById('kpiYoc'),
+        kpiYocSub: document.getElementById('kpiYocSub'),
+        chart: document.getElementById('divChart'),
+        tbody: document.getElementById('scheduleBody'),
+        liveCli: document.getElementById('liveCliCmd'),
+        copyCmdBtn: document.getElementById('copyCmdBtn'),
+        copyLiveBtn: document.getElementById('copyLiveBtn')
+      };
+
+      let dripEnabled = true;
+
+      function project(price, dividend, growth, years, shares, drip, tax) {
+        let p = price, s = shares, income = 0;
+        const schedule = [];
+        for (let y = 1; y <= years; y++) {
+          const div = dividend * Math.pow(1 + growth, y - 1);
+          const cash = s * div;
+          const pay = cash * (1 - tax);
+          income += pay;
+          if (drip && p > 0) s += pay / p;
+          const priceEnd = p * (1 + growth * 0.6);
+          const yocTrue = (shares * price) > 0 ? (pay / (shares * price)) * 100 : 0;
+          schedule.push({ year: y, divPerShare: div, sharesEnd: s, annualPay: pay, cumIncome: income, priceEnd, yocTrue });
+          p = priceEnd;
+        }
+        return {
+          shares_end: Number(s.toFixed(2)),
+          income_total: Number(income.toFixed(2)),
+          yield_on_cost: p > 0 ? Number(((dividend / p) * 100).toFixed(2)) : 0,
+          final_yoc: (shares * price) > 0 ? Number(((schedule[schedule.length - 1]?.annualPay || 0) / (shares * price) * 100).toFixed(2)) : 0,
+          schedule
+        };
+      }
+
+      const fmtMoney = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtNum = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      function renderChart(dripSched, noDripSched, activeDrip) {
+        const W = 760, H = 230;
+        const pad = { top: 18, right: 16, bottom: 30, left: 58 };
+        const cw = W - pad.left - pad.right;
+        const ch = H - pad.top - pad.bottom;
+        const n = dripSched.length;
+        const maxVal = Math.max(1, ...dripSched.map(d => d.annualPay), ...noDripSched.map(d => d.annualPay)) * 1.1;
+
+        let svg = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = (maxVal * i) / 4;
+          const y = pad.top + ch - (ch * i) / 4;
+          svg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3"/>`;
+          svg += `<text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">$${Math.round(val).toLocaleString('en-US')}</text>`;
+        }
+
+        const slot = cw / n;
+        const gap = Math.max(2, Math.min(8, slot * 0.22));
+        const barW = Math.max(4, slot - gap);
+        const subW = Math.max(2, barW * 0.46);
+        const labelStep = n > 18 ? 3 : n > 12 ? 2 : 1;
+
+        for (let i = 0; i < n; i++) {
+          const x0 = pad.left + i * slot + gap / 2;
+          const hNo = (noDripSched[i].annualPay / maxVal) * ch;
+          const yNo = pad.top + ch - hNo;
+          const hDr = (dripSched[i].annualPay / maxVal) * ch;
+          const yDr = pad.top + ch - hDr;
+
+          svg += `<rect x="${x0.toFixed(1)}" y="${yNo.toFixed(1)}" width="${subW.toFixed(1)}" height="${Math.max(1, hNo).toFixed(1)}" rx="2" fill="rgba(148,163,184,${activeDrip ? '0.35' : '0.78'})"><title>Yr ${i + 1} No-DRIP: ${fmtMoney(noDripSched[i].annualPay)}</title></rect>`;
+          svg += `<rect x="${(x0 + barW - subW).toFixed(1)}" y="${yDr.toFixed(1)}" width="${subW.toFixed(1)}" height="${Math.max(1, hDr).toFixed(1)}" rx="2" fill="${activeDrip ? '#2dd4bf' : 'rgba(45,212,191,0.35)'}"><title>Yr ${i + 1} DRIP: ${fmtMoney(dripSched[i].annualPay)}</title></rect>`;
+
+          if (i === 0 || i === n - 1 || (i + 1) % labelStep === 0) {
+            svg += `<text x="${(x0 + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">Y${i + 1}</text>`;
+          }
+        }
+        el.chart.innerHTML = svg;
+      }
+
+      function update() {
+        const price = Math.max(0.01, parseFloat(el.price.value) || 100);
+        const dividend = Math.max(0, parseFloat(el.div.value) || 0);
+        const growthPct = Math.max(0, Math.min(50, parseFloat(el.growth.value) || 0));
+        const years = Math.max(1, Math.min(30, parseInt(el.years.value, 10) || 10));
+        const shares = Math.max(1, parseFloat(el.shares.value) || 1);
+        const taxPct = Math.max(0, Math.min(80, parseFloat(el.tax.value) || 0));
+
+        const g = growthPct / 100;
+        const tax = taxPct / 100;
+
+        el.lblPrice.textContent = fmtMoney(price);
+        el.lblDiv.textContent = fmtMoney(dividend);
+        el.lblGrowth.textContent = growthPct.toFixed(1) + '%';
+        el.lblYears.textContent = years + (years === 1 ? ' yr' : ' yrs');
+        el.lblShares.textContent = shares.toLocaleString('en-US');
+        el.lblTax.textContent = taxPct.toFixed(1) + '%';
+
+        const resDrip = project(price, dividend, g, years, shares, true, tax);
+        const resNoDrip = project(price, dividend, g, years, shares, false, tax);
+        const active = dripEnabled ? resDrip : resNoDrip;
+        const lastRow = active.schedule[active.schedule.length - 1];
+
+        el.kpiShares.textContent = fmtNum(active.shares_end);
+        const addedShares = Math.max(0, active.shares_end - shares);
+        el.kpiSharesSub.textContent = dripEnabled
+          ? `+${fmtNum(addedShares)} shares via DRIP`
+          : 'DRIP disabled (--no-drip)';
+
+        el.kpiIncome.textContent = fmtMoney(active.income_total);
+        const lift = resDrip.income_total - resNoDrip.income_total;
+        el.kpiIncomeSub.textContent = dripEnabled
+          ? `+${fmtMoney(lift)} vs. no-DRIP`
+          : `${fmtMoney(lift)} foregone DRIP lift`;
+
+        el.kpiFinalPay.textContent = fmtMoney(lastRow.annualPay);
+        el.kpiFinalSub.textContent = `Year ${years} net annual payout`;
+
+        el.kpiYoc.textContent = active.final_yoc.toFixed(2) + '%';
+        el.kpiYocSub.textContent = `CLI yield_on_cost: ${active.yield_on_cost.toFixed(2)}%`;
+
+        renderChart(resDrip.schedule, resNoDrip.schedule, dripEnabled);
+
+        el.tbody.innerHTML = active.schedule.map(row => `
+          <tr>
+            <td>Year ${row.year}</td>
+            <td>${fmtMoney(row.divPerShare)}</td>
+            <td>${fmtMoney(row.priceEnd)}</td>
+            <td>${fmtNum(row.sharesEnd)}</td>
+            <td style="color:#2dd4bf;font-weight:600">${fmtMoney(row.annualPay)}</td>
+            <td>${fmtMoney(row.cumIncome)}</td>
+            <td>${row.yocTrue.toFixed(2)}%</td>
+          </tr>
+        `).join('');
+
+        const cliParts = [
+          'python -m dividend_calculator calc',
+          `--price ${price}`,
+          `--dividend ${dividend}`,
+          `--growth ${Number(g.toFixed(4))}`,
+          `--years ${years}`,
+          `--shares ${shares}`
+        ];
+        if (!dripEnabled) cliParts.push('--no-drip');
+        if (tax > 0) cliParts.push(`--tax ${Number(tax.toFixed(4))}`);
+        el.liveCli.textContent = cliParts.join(' ');
+      }
+
+      function setDrip(state) {
+        dripEnabled = state;
+        el.dripToggle.setAttribute('aria-pressed', String(state));
+        el.dripLabel.textContent = state ? 'DRIP: ON' : 'DRIP: OFF (--no-drip)';
+        el.dripDot.style.opacity = state ? '1' : '0.35';
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const p = PRESETS[btn.dataset.preset];
+          el.price.value = p.price;
+          el.div.value = p.dividend;
+          el.growth.value = p.growth;
+          el.years.value = p.years;
+          el.shares.value = p.shares;
+          el.tax.value = p.tax;
+          setDrip(p.drip);
+          update();
+        });
+      });
+
+      el.dripToggle.addEventListener('click', () => {
+        setDrip(!dripEnabled);
+        update();
+      });
+
+      [el.price, el.div, el.growth, el.years, el.shares, el.tax].forEach(input => {
+        input.addEventListener('input', () => {
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          update();
+        });
+      });
+
+      async function bindCopy(button, getText) {
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(getText());
+            button.textContent = 'Copied';
+            setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+          } catch (_) {
+            button.textContent = 'Select & Copy';
+          }
+        });
+      }
+
+      bindCopy(el.copyCmdBtn, () => [
+        'git clone https://github.com/dividend-calculator.git',
+        'cd dividend-calculator',
+        'python -m dividend_calculator calc --price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200',
+        'python -m dividend_calculator calc --price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200 --no-drip --tax 0.15'
+      ].join('\n'));
+
+      bindCopy(el.copyLiveBtn, () => el.liveCli.textContent);
+
+      update();
+    })();
+  </script>
+</body>
+</html>

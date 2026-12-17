@@ -5,26 +5,52 @@
 </p>
 
 <a href="https://vunokfertoas.github.io/dividend-calculator/">⬆️ Open the Dividend Calculator website</a>
+<p align="center">
+<img src="https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white" alt="Python">
+<img src="https://img.shields.io/badge/license-MIT-3da639" alt="License">
+<img src="https://img.shields.io/badge/deps-stdlib%20only-0f766e" alt="Deps">
+</p>
 
-# Dividend Calculator — DRIP, Yield-on-Cost & Tax Estimates
+<h1 align="center">Dividend Calculator</h1>
 
-> A small **dividend calculator** that projects dividend income with optional DRIP compounding, dividend growth and withholding tax.
+<p align="center"><em>Dividend calculator — DRIP, yield-on-cost and tax estimates.</em></p>
+
+---
 
 ## What it does
-- Takes price, annual dividend, dividend growth, years, shares and tax rate.
-- Reports ending share count, cumulative income and yield-on-cost.
-- One dependency-free file; `--no-drip` disables reinvestment.
+
+- Cumulative income and ending share count with DRIP
+- Yield-on-cost and dividend growth
+- `--no-drip` and `--tax` options
 
 ## Quick start
+
 ```bash
-python -m dividend_calculator calc --price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200 --drip
+git clone https://github.com/vunokfertoas/dividend-calculator
+cd dividend-calculator
+python -m dividend_calculator calc --price 100 --dividend 3.5 --growth 0.05 --years 10 --shares 200
 ```
-*(use `--no-drip` to disable reinvestment, `--tax 0.15` for withholding)*
+
+Sample output:
+
+```text
+→ {"shares_end": 291.02, "income_total": 10577.73, "yield_on_cost": 2.6}
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `calc --price P --dividend D [--growth G] [--years N] [--shares S] [--tax T] [--no-drip]` | dividend projection |
 
 ## FAQ
+
 **What is a dividend calculator?** — A tool that projects dividend income over time, optionally reinvesting dividends (DRIP).
+
 **What is yield-on-cost?** — Annual dividend divided by your original cost basis.
-**Is this investment advice?** — No.
+
+**Is this investment advice?** — No — educational use only.
 
 ## Disclaimer
+
 Educational and informational use only. Not investment advice.

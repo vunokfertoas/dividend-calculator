@@ -69,3 +69,7 @@ Educational and informational use only. Not investment advice.
 Architecture: `core.py` (pure stdlib) → `__main__.py` (CLI) → `data/` (bundled CSV) → `docs/` (GitHub Pages landing).
 
 Code: https://github.com/vunokfertoas/dividend-calculator
+
+## Markets & indices
+
+Use it on dividend payers in the S&P 500, Nasdaq-100 and Dow Jones Industrial Average, or on high-yield names from the Hang Seng Index and FTSE 100.

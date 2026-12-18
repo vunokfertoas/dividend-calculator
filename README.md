@@ -73,3 +73,5 @@ Code: https://github.com/vunokfertoas/dividend-calculator
 ## Markets & indices
 
 Use it on dividend payers in the S&P 500, Nasdaq-100 and Dow Jones Industrial Average, or on high-yield names from the Hang Seng Index and FTSE 100.
+
+<!-- Last updated: 2026-12-18 -->
